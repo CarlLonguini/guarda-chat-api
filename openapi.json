@@ -1,0 +1,412 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GuardaChat API",
+    "version": "0.2.0",
+    "description": "Moderação de texto em português brasileiro e de fotos."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Desenvolvimento local"
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "summary": "Verificar disponibilidade",
+        "responses": {
+          "200": {
+            "description": "Disponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderate": {
+      "post": {
+        "operationId": "moderarMensagem",
+        "summary": "Analisar uma mensagem antes de publicar",
+        "security": [
+          {
+            "ModerationKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Limite de 16 KiB no corpo JSON.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "message"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000,
+                    "pattern": "\\S"
+                  }
+                }
+              },
+              "example": {
+                "message": "Olá, tudo bem?"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recomendação calculada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "categories",
+                    "rules_version"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "allow",
+                        "review",
+                        "block"
+                      ]
+                    },
+                    "categories": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "sexual_content",
+                          "profanity"
+                        ]
+                      }
+                    },
+                    "rules_version": {
+                      "type": "string",
+                      "example": "pt-BR-1"
+                    }
+                  }
+                },
+                "example": {
+                  "action": "allow",
+                  "categories": [],
+                  "rules_version": "pt-BR-1"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "JSON ou UTF-8 inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "invalid_json"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave inválida ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "unauthorized"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "const": "Bearer"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que 16 KiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "payload_too_large"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Formato ou codificação não suportados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "unsupported_media_type"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mensagem inválida ou fora dos limites",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "invalid_message"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de chamadas atingido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "rate_limited"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Tempo em segundos",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/moderate-image": {
+      "post": {
+        "operationId": "moderarFoto",
+        "summary": "Analisar foto JPEG ou PNG antes de publicar",
+        "security": [
+          {
+            "ModerationKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Foto estática em bytes. Máximo: 5 MiB e 4096 × 4096.",
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recomendação calculada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "action",
+                    "categories",
+                    "rules_version"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "allow",
+                        "review",
+                        "block"
+                      ]
+                    },
+                    "categories": {
+                      "type": "array",
+                      "uniqueItems": true,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "sexual_content",
+                          "other_flagged_content"
+                        ]
+                      }
+                    },
+                    "rules_version": {
+                      "type": "string",
+                      "example": "image-1"
+                    }
+                  }
+                },
+                "example": {
+                  "action": "block",
+                  "categories": [
+                    "sexual_content"
+                  ],
+                  "rules_version": "image-1"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chave inválida ou ausente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "unauthorized"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string",
+                  "const": "Bearer"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Formato ou codificação não suportados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "const": "unsupported_media_type"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Foto maior que 5 MiB."
+          },
+          "429": {
+            "description": "Limite de chamadas ou de análises em andamento atingido.",
+            "headers": {
+              "Retry-After": {
+                "description": "Tempo em segundos",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Foto inválida ou dimensões excedidas."
+          },
+          "503": {
+            "description": "Classificador de fotos desativado ou indisponível."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ModerationKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Chave privada da instância; não é um JWT."
+      }
+    }
+  }
+}
