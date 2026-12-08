@@ -26,6 +26,6 @@ const cases = [
 
 for (const [index, [message, action, categories]] of cases.entries()) {
   test('classificação ' + (index + 1), () => {
-    assert.deepEqual(moderate(message), { action, categories, rules_version: 'pt-BR-1' });
+    assert.deepEqual(moderate(message), { action, categories, rules_version: 'pt-BR-2' });
   });
 }

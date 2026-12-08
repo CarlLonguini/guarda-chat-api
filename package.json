@@ -1,6 +1,6 @@
 {
   "name": "guarda-chat-api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "API REST de moderação de texto em português brasileiro e fotos",
   "type": "module",

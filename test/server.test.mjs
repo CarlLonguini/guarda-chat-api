@@ -34,7 +34,7 @@ test('retorna decisão sem devolver texto', async t => {
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), {
-    action: 'block', categories: ['sexual_content'], rules_version: 'pt-BR-1'
+    action: 'block', categories: ['sexual_content'], rules_version: 'pt-BR-2'
   });
 });
 test('rejeita chave incorreta e tipo de conteúdo errado', async t => {

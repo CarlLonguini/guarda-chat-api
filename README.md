@@ -49,7 +49,7 @@ Resposta HTTP 200 (inclusive quando a recomendação é bloquear):
 {
   "action": "block",
   "categories": ["sexual_content"],
-  "rules_version": "pt-BR-1"
+  "rules_version": "pt-BR-2"
 }
 ```
 
@@ -80,9 +80,9 @@ Veja o [exemplo de integração no backend](examples/integracao.mjs) e o [contra
 
 ## Como a moderação funciona
 
-O motor normaliza maiúsculas, acentos e algumas grafias alternativas. Analisa palavras inteiras e frases em vez de buscar trechos de cada palavra. Por exemplo, `disputa` não é bloqueada por conter letras de outra palavra. Um pedido de nude é bloqueado; uma referência isolada a nudez vai para revisão; expressões comuns como “sexo biológico” têm exceções pontuais. As listas e exceções estão em [src/rules.mjs](src/rules.mjs).
+O motor normaliza maiúsculas, acentos e algumas grafias alternativas. Analisa palavras inteiras e frases em vez de buscar trechos de cada palavra. Por exemplo, `disputa` não é bloqueada por conter letras de outra palavra. Um pedido de nude é bloqueado; uma referência isolada a nudez vai para revisão; expressões comuns como “sexo biológico” têm exceções pontuais. Pedidos diretos de fotos íntimas são detectados em mais de uma construção. Frases problemáticas entre aspas com um sinal reconhecível de denúncia ou relato vão para revisão; isso não libera ofensas ou pedidos escritos fora da citação. As listas e exceções estão em [src/rules.mjs](src/rules.mjs).
 
-**Limites da primeira versão:** é um motor de regras, não um leitor de intenções. Pode errar em citações, sarcasmo, gírias novas, ofuscações e conversas distribuídas em várias mensagens. O motor de texto não analisa o conteúdo de links, fotos, áudio ou vídeo e não substitui revisão humana, denúncias e outras proteções do chat.
+**Limites da primeira versão:** é um motor de regras, não um leitor de intenções. Pode errar em citações sem contexto reconhecível, sarcasmo, gírias novas, tentativas de disfarçar palavras e conversas distribuídas em várias mensagens. O motor de texto não analisa o conteúdo de links, fotos, áudio ou vídeo e não substitui revisão humana, denúncias e outras proteções do chat.
 
 ## Fotos: JPEG e PNG
 

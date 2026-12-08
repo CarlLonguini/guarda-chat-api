@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "GuardaChat API",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Moderação de texto em português brasileiro e de fotos."
   },
   "servers": [
@@ -107,14 +107,14 @@
                     },
                     "rules_version": {
                       "type": "string",
-                      "example": "pt-BR-1"
+                      "example": "pt-BR-2"
                     }
                   }
                 },
                 "example": {
                   "action": "allow",
                   "categories": [],
-                  "rules_version": "pt-BR-1"
+                  "rules_version": "pt-BR-2"
                 }
               }
             }

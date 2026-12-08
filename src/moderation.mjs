@@ -29,10 +29,13 @@ function scan(words, list, ignored = new Set()) {
   return false;
 }
 
-const singleRules = [
-  [new Set(profanity.filter(p => p.length === 1).flat()), 'profanity'],
-  [new Set(review.filter(p => p.length === 1).flat()), 'sexual_content']
-];
+const singleProfanity = new Set(profanity.filter(p => p.length === 1).flat());
+const singleSexual = new Set(review.filter(p => p.length === 1).flat());
+
+// Sequências curtas e delimitadas; um pedido de foto comum não é sinal sexual.
+const photoRequest = /(?:^| )(?:manda|mande|envia|envie|passa|passe|mostra|mostre|compartilha|compartilhe|(?:pode|podia|poderia|consegue)(?: me)? (?:mandar|enviar|passar|mostrar|compartilhar))(?: (?:me|pra mim|para mim))?(?: (?:um|uma|umas|uns|seu|sua|seus|suas|o|a|os|as))? (?:nudes?|(?:fotos?|selfies?|imagens?) (?:sem roupa|pelad[oa]s?|nu(?:a|as|s)?))(?: |$)/;
+const reportCue = /(?:^| )(?:denuncio|denuncia|denunciar|reporto|reportar|proibido|proibida|(?:alguem|pessoa|moderador|moderadora|usuario|usuaria) (?:me )?(?:disse|falou|escreveu|mandou|enviou|pediu)|(?:me )?(?:escreveram|mandaram|pediram|enviaram)|recebi)(?: |$)/;
+const quotes = /"([^"\n]{1,600})"|“([^”\n]{1,600})”|«([^»\n]{1,600})»|‘([^’\n]{1,600})’|'([^'\n]{1,600})'/g;
 
 // Agrupa letras separadas por pontuação: não concatena palavras normais.
 function spacedSignal(words, list, ignored = new Set()) {
@@ -46,8 +49,7 @@ function spacedSignal(words, list, ignored = new Set()) {
   return false;
 }
 
-export function moderate(message) {
-  const words = tokens(message);
+function classifyWords(words) {
   const excluded = new Set();
   for (let i = 0; i < words.length; i++) {
     for (const pattern of contexts) {
@@ -56,16 +58,42 @@ export function moderate(message) {
       }
     }
   }
-  const profanityHit = scan(words, profanity) || spacedSignal(words, singleRules[0][0]);
-  const explicitHit = scan(words, explicit);
+  const profanityHit = scan(words, profanity) || spacedSignal(words, singleProfanity);
+  const explicitHit = scan(words, explicit) || photoRequest.test(words.join(' '));
   const sexualHit = explicitHit || scan(words, review, excluded)
-    || spacedSignal(words, singleRules[1][0], excluded);
+    || spacedSignal(words, singleSexual, excluded);
+  return { profanityHit, explicitHit, sexualHit };
+}
+
+export function moderate(message) {
+  const direct = [];
+  let quoteSexual = false;
+  let quoteProfanity = false;
+  let cursor = 0;
+  for (const match of message.matchAll(quotes)) {
+    const prefix = message.slice(cursor, match.index);
+    const sameClause = prefix.split(/[.!?;\n]/u).at(-1);
+    direct.push(prefix);
+    const quoted = match.slice(1).find(x => x !== undefined);
+    const signal = classifyWords(tokens(quoted));
+    if (reportCue.test(tokens(sameClause).join(' ')) && (signal.sexualHit || signal.profanityHit)) {
+      quoteSexual ||= signal.sexualHit;
+      quoteProfanity ||= signal.profanityHit;
+      // Um token de fronteira impede que palavras dos dois lados formem um pedido.
+      direct.push(' barreiradecitacao ');
+    } else {
+      direct.push(match[0]);
+    }
+    cursor = match.index + match[0].length;
+  }
+  direct.push(message.slice(cursor));
+  const { profanityHit, explicitHit, sexualHit } = classifyWords(tokens(direct.join('')));
   const categories = [];
-  if (sexualHit) categories.push('sexual_content');
-  if (profanityHit) categories.push('profanity');
+  if (sexualHit || quoteSexual) categories.push('sexual_content');
+  if (profanityHit || quoteProfanity) categories.push('profanity');
   return {
-    action: explicitHit || profanityHit ? 'block' : sexualHit ? 'review' : 'allow',
+    action: explicitHit || profanityHit ? 'block' : categories.length ? 'review' : 'allow',
     categories,
-    rules_version: 'pt-BR-1'
+    rules_version: 'pt-BR-2'
   };
 }
